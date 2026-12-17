@@ -103,6 +103,7 @@
     var D = JSON.parse(txt.slice(i, j + 1));
     if (!D.rec || !D.ukeys || !D.tipos) throw new Error("arquivo não parece ser o dados.js do painel");
     D.motivos = D.motivos || [""];
+    D.modelos = D.modelos || [""];
     return D;
   }
   function mostraBase() {
@@ -161,6 +162,8 @@
     var falt = need.filter(function (n) { return col(n) < 0; });
     if (falt.length) { msg("err", "Colunas não encontradas no CSV: <b>" + falt.join(", ") + "</b>. Confira se é o export do FileService."); return; }
     var cMR = col("Motivo do Refazendo"), cMT = col("Motivo do R.T.S.");
+    var cMo = col("Marca/Modelo/Versão");
+    var modIx = {}; BASE.modelos.forEach(function (m, i) { modIx[m] = i; });
 
     var D = JSON.parse(JSON.stringify(BASE));
     var idx = function (lst, v) { var i = lst.indexOf(v); if (i < 0) { lst.push(v); i = lst.length - 1; } return i; };
@@ -177,10 +180,12 @@
       if (D.ukeys.indexOf(k) < 0) { D.ukeys.push(k); unidNovas.add(k); }
       var tempo = g(col("Tempo de retorno (minutos)")).trim();
       var mot = (g(cMR).trim() || g(cMT).trim());
+      var mo = g(cMo).replace(/\s+/g, " ").trim();
+      if (mo && modIx[mo] === undefined) { modIx[mo] = D.modelos.length; D.modelos.push(mo); }
       novos.push([ymd, D.ukeys.indexOf(k), parseInt(g(col("Custo")), 10) || 0,
         idx(D.cats, g(col("Categoria"))), idx(D.tecs, prim(g(col("Responsável Técnico")))),
         idx(D.sits, g(col("Situação"))), idx(D.tipos, g(col("Tipo Serviço")).trim()),
-        tempo ? parseInt(tempo, 10) : -1, mot ? idx(D.motivos, mot) : 0]);
+        tempo ? parseInt(tempo, 10) : -1, mot ? idx(D.motivos, mot) : 0, mo ? modIx[mo] : 0]);
     }
     if (!novos.length) { msg("err", "Nenhum registro válido encontrado no arquivo."); return; }
     if (datasRuins) msg("warn", datasRuins + " linha(s) com data inválida foram ignoradas.");
